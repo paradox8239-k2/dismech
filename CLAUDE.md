@@ -4597,36 +4597,21 @@ After each disorder-file edit, run the fast loop:
 just validate kb/disorders/MyDisease.yaml
 just count-verified-snippets kb/disorders/MyDisease.yaml
 just validate-terms kb/disorders/MyDisease.yaml
+just check-snippet-boundaries kb/disorders/MyDisease.yaml   # advisory; catches mid-word truncation in seconds
 ```
 
-CI also runs these offline gates without changed-path filtering, in the `Run
-whole-repo gates` step of `.github/workflows/main.yaml`, so they run on a
-`kb/`-only PR. Run them after a tranche of curation edits; the ones shown with
-a path also accept file paths, and the rest always scan the whole tree:
+After a tranche of curation edits, run the full local QC chain instead of maintaining a subset by hand:
 
 ```bash
-just check-folded-hyphens
-just check-folded-yaml
-just check-snippet-length
-just check-title-snippets
-just check-snippet-grading kb/disorders/MyDisease.yaml
-just check-table-sign-cells kb/disorders/MyDisease.yaml
-just check-reference-titles
-just check-retired-support-prose
-just check-environmental-evidence
-just check-duplicate-keys kb/disorders/MyDisease.yaml
-just check-block-scalar-comments kb/disorders/MyDisease.yaml
-just check-enum-values kb/disorders/MyDisease.yaml
-just check-delivery-system kb/disorders/MyDisease.yaml
-just check-entity-refs kb/disorders/MyDisease.yaml
-just check-logical-rules kb/disorders/MyDisease.yaml
-just check-causal-targets kb/disorders/MyDisease.yaml
-just check-shared-disease-terms
-just check-gene-activity-grounding
-just check-coarse-phenotypes kb/disorders/MyDisease.yaml
-just check-qualifier-terms kb/disorders/MyDisease.yaml
-just check-source-defect-claims  # report-only
+just qc
 ```
+
+For faster targeted runs on specific files, these `check-*` recipes in `just qc` accept file paths (`*files`): `check-duplicate-keys`, `check-block-scalar-comments`, `check-enum-values`, `check-model-mappings`, `check-entity-refs`, `check-logical-rules`, `check-causal-targets`, `check-name-collisions`, `check-knowledge-gap-targets`, `check-codelists`, `check-coarse-phenotypes`, `check-qualifier-terms`, `check-source-defect-claims` (report-only), and `check-snippet-boundaries` (advisory).
+
+**CI enforcement vs. `just qc`:** `.github/workflows/main.yaml` (`Run whole-repo gates`) is the source of truth for which offline gates run in CI on every PR without changed-path filtering:
+- **In `main.yaml` (`Run whole-repo gates`):** `check-folded-hyphens`, `check-folded-yaml`, `check-codelists`, `check-snippet-length`, `check-title-snippets`, `check-snippet-grading`, `check-table-sign-cells`, `check-retired-support-prose`, `check-reference-titles`, `check-reference-titles-present`, `check-environmental-evidence`, `check-term-cache-integrity`, `check-cache-order`, `check-not4curation`, `check-skill-files`, `check-explainers`, `check-duplicate-keys`, `check-block-scalar-comments`, `check-case-collisions`, `check-unsuccessful-research`, `check-reference-cache-nul-bytes`, `check-reference-cache-welded-headings`, `check-enum-values`, `check-delivery-system`, `check-model-mappings`, `check-entity-refs`, `check-logical-rules`, `check-causal-targets`, `check-name-collisions`, `check-shared-disease-terms`, `check-gene-activity-grounding`, `check-knowledge-gap-targets`, `check-coarse-phenotypes`, `check-qualifier-terms`, `check-gene-namespaces`, `check-reference-cache-frontmatter`, `check-source-defect-claims` (report-only), and `check-stubs`.
+- **In `just qc` only (no `main.yaml` whole-repo step):** `check-empty-snippets` (enforced via `pytest`), `check-snippet-boundaries` (advisory/report-only), `check-hypothesis-links`, `check-cancer-origin`, and `check-granularity`.
+
 
 That is every `scripts/check_*` gate in that step that reads KB entries. The
 step also runs three that do not (`check-skill-files`, `check-case-collisions`,
